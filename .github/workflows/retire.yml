@@ -1,0 +1,74 @@
+name: Retire Azure workload
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        options: [PREVIEW, DESTROY]
+        required: true
+      scope:
+        type: choice
+        options: [KEEP_VAULT, ALL_WORKLOAD]
+        required: true
+      rollout:
+        description: Last applied stage
+        type: choice
+        options: [edge, dr, primary, foundation]
+        required: true
+      token:
+        description: Preview review token for DESTROY
+        type: string
+      confirmation:
+        description: See retirement guide. Both scopes delete PostgreSQL.
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: azure-dr-lab
+  cancel-in-progress: false
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/validate.yml
+  retirement:
+    needs: checks
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: azure-retire
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TOKEN: ${{ inputs.token }}
+      CONFIRM: ${{ inputs.confirmation }}
+      OPERATION: ${{ inputs.operation }}
+      ROLLOUT: ${{ inputs.rollout }}
+      SCOPE: ${{ inputs.scope }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_USE_OIDC: 'true'
+      ARM_USE_AZUREAD: 'true'
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+      STATE_ACCOUNT: ${{ vars.STATE_ACCOUNT }}
+      TF_VAR_unique_suffix: ${{ vars.UNIQUE_SUFFIX }}
+      TF_VAR_ssh_public_key: ${{ vars.SSH_PUBLIC_KEY }}
+      LAB_OPTIONS: ${{ vars.LAB_OPTIONS }}
+      TF_VAR_pg_admin_password: ${{ secrets.PG_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: python3 scripts/retire.py

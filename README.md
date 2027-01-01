@@ -16,6 +16,10 @@ East US 2 runs the only web and application scale sets. Central US keeps network
 
 ![GovPermit resident dashboard](govpermit/docs/dashboard.png)
 
+## Operations
+
+[Retire infrastructure or recover Central US from Azure Backup](docs/OPERATIONS.md) · [Retirement workflow](.github/workflows/retire.yml) · [Recovery workflow](.github/workflows/recover.yml)
+
 ## Existing deployment
 
 **Stop before running bootstrap or APPLY.** Follow [the state migration guide](docs/MIGRATION.md) if the old pipeline already created infrastructure. Keep the original prefix, suffix, SSH key and deployment options. Never start an existing environment with empty state.
@@ -86,6 +90,6 @@ Keep the latest deployed stage selected. A lower stage can propose deletions, wh
 
 - **SMOKE_TEST** checks deployed regional web-to-app paths and Front Door when present. It requires at least primary and runs VM commands.
 - **BACKUP_RECONCILE** requires confirmation such as BACKUP_RECONCILE-dr. Run after autoscale events and verify recovery points. Reconciliation is not scheduled automatically.
-- **Cleanup** requires a separate operator-reviewed removal process. The workflow has no destroy option. Review protected backups and preserve both state files until cleanup is verified.
+- **Cleanup** requires a separate operator-reviewed removal process. Use the separate [retirement workflow](docs/OPERATIONS.md) after data export. Review protected backups and preserve both state files until cleanup is verified.
 
 See [security and troubleshooting](docs/PIPELINE-SECURITY.md). Passing CI does not demonstrate Azure authorization, a successful deployment or a working failover.

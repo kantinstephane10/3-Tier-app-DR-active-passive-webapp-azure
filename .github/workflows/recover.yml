@@ -1,0 +1,52 @@
+name: Recover Central US from Azure Backup
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        options: [INVENTORY, RESTORE_DISKS, REBUILD]
+        required: true
+      manifest:
+        description: JSON mapping slot to source VM and point or restored OS disk
+        type: string
+        default: '{}'
+      confirmation:
+        description: Incident approval phrase from recovery guide
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: azure-dr-lab
+  cancel-in-progress: false
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/validate.yml
+  recovery:
+    needs: checks
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    environment: azure-recovery
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      OPERATION: ${{ inputs.operation }}
+      MANIFEST: ${{ inputs.manifest }}
+      CONFIRM: ${{ inputs.confirmation }}
+      PREFIX: ${{ vars.LAB_PREFIX }}
+      SUFFIX: ${{ vars.UNIQUE_SUFFIX }}
+      STAGING: ${{ vars.RESTORE_STORAGE }}
+      EXPECTED_RELEASE: ${{ vars.RECOVERY_DIGEST }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: python3 scripts/recover.py

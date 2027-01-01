@@ -1,5 +1,6 @@
 # Central US recovery from Azure Backup
 
+Use the [recovery workflow](OPERATIONS.md) for steps 3–6 or perform them manually below. Do not repeat completed steps.
 The [diagram](architecture.gif) depicts the recovery destination. Web and application machines exist there only after restore. Database replication runs continuously. This is an operator-led recovery with downtime. Front Door cannot initiate a restore.
 
 ## Before an incident
