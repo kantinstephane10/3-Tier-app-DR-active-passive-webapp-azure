@@ -1,5 +1,7 @@
 # GovPermit
 
+**Azure deployment** · Use the [Azure release guide](../docs/DEPLOYMENT.md). The AWS files retained here are reference material from the original app. The Azure workflows live in the repository root.
+
 A permit application and review portal for the fictional City of Northbridge. Residents submit a project and supporting file. Agency staff review the same record, document a decision, and issue a downloadable training permit.
 
 **React · TypeScript · FastAPI · PostgreSQL · AWS**

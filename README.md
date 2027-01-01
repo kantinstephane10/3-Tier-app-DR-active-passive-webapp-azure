@@ -6,7 +6,15 @@ Azure Front Door routes traffic to East US 2 with Central US as the standby. Eac
 
 ![Regional architecture](docs/architecture.gif)
 
-**GitHub Actions is the only CI/CD engine.** Pushes and pull requests validate code. Only a manual rollout from main can make Azure changes. This is a billable lab. Review [application scope](docs/APP-SCOPE.md) and [limitations](docs/SECURITY-AND-LIMITATIONS.md). The demo reports the SQL endpoint and does not execute database queries.
+**GitHub Actions is the only CI/CD engine.** Pushes and pull requests validate code. Only a manual rollout from main can make Azure changes. This is a billable lab. Review [application scope](docs/APP-SCOPE.md) and [limitations](docs/SECURITY-AND-LIMITATIONS.md). The initial demo reports the SQL endpoint. GovPermit uses a separate PostgreSQL writer and replica when enabled.
+
+## GovPermit · application and infrastructure delivery
+
+[**Follow the complete stage-by-stage deployment guide**](docs/DEPLOYMENT.md) for identity setup, infrastructure, PostgreSQL, release approvals, regional rollout and rollback. The sections below cover the base infrastructure lab. For GovPermit, include the optional bootstrap settings **before** deploying the primary VMs.
+
+[Application source](govpermit/) · [Application CI](.github/workflows/app-ci.yml) · [Application release](.github/workflows/app-release.yml) · [Infrastructure validation](.github/workflows/validate.yml) · [Infrastructure rollout](.github/workflows/deploy.yml)
+
+![GovPermit resident dashboard](govpermit/docs/dashboard.png)
 
 ## Existing deployment
 

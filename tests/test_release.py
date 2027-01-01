@@ -3,6 +3,7 @@ import os
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
 from release import promote
 
 
@@ -31,10 +32,10 @@ class PromotionTests(unittest.TestCase):
         if args[:2] == ("vm", "list"):
             return json.dumps(
                 [
-                    dict(
-                        id=str(i),
-                        virtualMachineScaleSet=dict(id="/vmss-test-secondary-app"),
-                    )
+                    {
+                        "id": str(i),
+                        "virtualMachineScaleSet": {"id": "/vmss-test-secondary-app"},
+                    }
                     for i in range(2)
                 ]
             )
@@ -43,7 +44,7 @@ class PromotionTests(unittest.TestCase):
         self.calls.append((vm, digest))
         if self.fail and vm == "1" and digest == self.new:
             return '{"value":[]}'
-        return json.dumps(dict(value=[dict(message="HEALTHY " + digest)]))
+        return json.dumps({"value": [{"message": "HEALTHY " + digest}]})
 
     def test_promote_after_both_nodes(self):
         promote.promote("secondary", self.new)
