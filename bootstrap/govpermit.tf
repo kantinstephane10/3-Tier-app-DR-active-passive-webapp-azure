@@ -4,7 +4,6 @@ variable "app_release" {
     suffix    = string
     publisher = string
     primary   = string
-    secondary = string
   })
   default = null
   validation {
@@ -79,14 +78,14 @@ resource "azurerm_role_assignment" "runtime_read" {
 }
 
 resource "azurerm_role_assignment" "publication" {
-  for_each             = var.app_release == null ? toset([]) : toset([var.app_release.publisher, var.app_release.primary, var.app_release.secondary])
+  for_each             = var.app_release == null ? toset([]) : toset([var.app_release.publisher, var.app_release.primary])
   scope                = azurerm_storage_account.releases["govpermit"].id
   role_definition_name = "Storage Blob Data Contributor"
   principal_id         = each.value
 }
 
 resource "azurerm_role_assignment" "promotion" {
-  for_each             = var.app_release == null ? {} : { primary = var.app_release.primary, secondary = var.app_release.secondary }
+  for_each             = var.app_release == null ? {} : { primary = var.app_release.primary }
   scope                = azurerm_resource_group.workload[each.key].id
   role_definition_name = "Virtual Machine Contributor"
   principal_id         = each.value

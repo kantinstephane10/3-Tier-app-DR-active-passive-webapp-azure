@@ -99,7 +99,7 @@ resource "azurerm_lb_rule" "app" {
   probe_id                       = azurerm_lb_probe.app.id
 }
 resource "azurerm_orchestrated_virtual_machine_scale_set" "tier" {
-  for_each                    = toset(["web", "app"])
+  for_each                    = var.deploy_compute ? toset(["web", "app"]) : toset([])
   name                        = "vmss-${var.name}-${each.key}"
   resource_group_name         = var.resource_group_name
   location                    = var.location
@@ -120,7 +120,7 @@ resource "azurerm_orchestrated_virtual_machine_scale_set" "tier" {
       govpermit         = var.govpermit
       installer         = filebase64("${path.module}/../../release/install.py")
       unit              = filebase64("${path.module}/../../release/govpermit.service")
-      channel           = endswith(var.name, "-primary") ? "primary" : "secondary"
+      channel           = "primary"
       app_ip            = azurerm_lb.app.private_ip_address
       region            = var.location
       database_endpoint = var.database_endpoint

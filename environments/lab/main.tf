@@ -74,8 +74,9 @@ module "regional" {
   network             = module.network[each.key].subnet_ids
   ssh_public_key      = var.ssh_public_key
   vm_size             = each.key == "primary" ? var.vm_size : var.standby_vm_size
+  deploy_compute      = each.key == "primary"
   instances           = 2
-  govpermit           = var.govpermit
+  govpermit           = each.key == "primary" ? var.govpermit : null
   database_endpoint   = module.sql[0].connection_endpoint
   front_door_id       = local.rank >= 3 ? module.edge[0].resource_guid : ""
   tags                = var.tags
@@ -83,7 +84,7 @@ module "regional" {
 }
 module "backup" {
   source              = "../../modules/backup"
-  for_each            = local.workloads
+  for_each            = { for k, v in local.workloads : k => v if k == "primary" }
   name                = "${var.prefix}-${each.key}"
   resource_group_name = data.azurerm_resource_group.regional[each.key].name
   location            = each.value
@@ -98,7 +99,7 @@ module "edge" {
   tags                = var.tags
 }
 output "networks" { value = { for k, v in module.network : k => { vnet_id = v.vnet_id, subnet_ids = v.subnet_ids } } }
-output "origins" { value = { for k, v in module.regional : k => v.origin_hostname } }
+output "origins" { value = { for k, v in module.regional : k => v.origin_hostname if k == "primary" } }
 output "front_door_url" { value = local.rank >= 3 ? module.edge[0].url : null }
 output "sql_endpoint" { value = local.rank >= 1 ? module.sql[0].connection_endpoint : null }
 output "backup_targets" {

@@ -36,7 +36,7 @@ resource "azurerm_cdn_frontdoor_origin" "this" {
   priority                       = each.value.priority
   weight                         = 1000
   certificate_name_check_enabled = true
-  enabled                        = true
+  enabled                        = each.key == "primary"
 }
 resource "azurerm_cdn_frontdoor_route" "this" {
   name                          = "application"

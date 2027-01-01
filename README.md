@@ -2,7 +2,7 @@
 
 [![Validate Azure DR](https://github.com/kantinstephane10/3-Tier-app-DR-active-passive-webapp-azure/actions/workflows/validate.yml/badge.svg)](https://github.com/kantinstephane10/3-Tier-app-DR-active-passive-webapp-azure/actions/workflows/validate.yml)
 
-Azure Front Door routes traffic to East US 2 with Central US as the standby. Each region uses Application Gateway, a web scale set, a private load balancer and an application scale set. Azure SQL uses private endpoints and manual failover. Terraform provisions the infrastructure and cloud-init installs the nginx/Python demonstration.
+East US 2 runs the only web and application scale sets. Central US keeps network, empty gateway and load balancer pools, and database replication ready. The right-hand servers in the diagram show the **post-restore** state. Only an incident operator restores servers from Azure Backup. The Central US Front Door origin stays disabled until the restored stack passes checks. See the [restore procedure](docs/FAILOVER.md).
 
 ![Regional architecture](docs/architecture.gif)
 
@@ -10,7 +10,7 @@ Azure Front Door routes traffic to East US 2 with Central US as the standby. Eac
 
 ## GovPermit · application and infrastructure delivery
 
-[**Follow the complete stage-by-stage deployment guide**](docs/DEPLOYMENT.md) for identity setup, infrastructure, PostgreSQL, release approvals, regional rollout and rollback. The sections below cover the base infrastructure lab. For GovPermit, include the optional bootstrap settings **before** deploying the primary VMs.
+[**Follow the complete stage-by-stage deployment guide**](docs/DEPLOYMENT.md) for identity setup, infrastructure, PostgreSQL, release approvals, primary-only rollout and rollback. The sections below cover the base infrastructure lab. For GovPermit, include the optional bootstrap settings **before** deploying the primary VMs.
 
 [Application source](govpermit/) · [Application CI](.github/workflows/app-ci.yml) · [Application release](.github/workflows/app-release.yml) · [Infrastructure validation](.github/workflows/validate.yml) · [Infrastructure rollout](.github/workflows/deploy.yml)
 
@@ -79,7 +79,7 @@ Go to **Actions → Azure DR rollout → Run workflow**. Select **main**, select
 | --- | --- | --- | --- |
 | 1 | foundation | APPLY-foundation | Primary networking and optional Bastion |
 | 2 | primary | APPLY-primary | Primary compute, SQL, gateway and backup |
-| 3 | dr | APPLY-dr | Standby resources and SQL failover group |
+| 3 | dr | APPLY-dr | Recovery network, empty ingress and internal LB, database replication only |
 | 4 | edge | APPLY-edge | Front Door, origin restrictions and optional DNS |
 
 Keep the latest deployed stage selected. A lower stage can propose deletions, which are blocked. Changes to VM templates may require a controlled instance upgrade. Review [failover and recovery](docs/FAILOVER.md) before drills. For a custom domain, set dns_zone_name and dns_host_label, arrange registrar delegation and allow time for DNS and certificate validation.

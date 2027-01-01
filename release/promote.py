@@ -18,10 +18,7 @@ def cli(*args):
 
 
 def promote(region, digest):
-    if not re.fullmatch("[a-f0-9]{64}", digest) or region not in {
-        "primary",
-        "secondary",
-    }:
+    if not re.fullmatch("[a-f0-9]{64}", digest) or region != "primary":
         raise ValueError("Invalid deployment target")
     prefix = os.getenv("PREFIX") or "kt-lab"
     group = f"rg-{prefix}-{region}"

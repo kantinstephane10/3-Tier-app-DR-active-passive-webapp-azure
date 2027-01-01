@@ -41,3 +41,5 @@ variable "govpermit" {
     error_message = "Invalid storage account or vault."
   }
 }
+
+variable "deploy_compute" { type = bool }

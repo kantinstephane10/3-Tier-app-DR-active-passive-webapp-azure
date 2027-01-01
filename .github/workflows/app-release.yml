@@ -62,35 +62,9 @@ jobs:
           fi
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
           echo "Release SHA-256 $DIGEST" >> "$GITHUB_STEP_SUMMARY"
-  secondary:
-    needs: publish
-    if: always() && !cancelled() && needs.publish.result == 'success'
-    environment: govpermit-secondary
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: azure/login@v2
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Roll instances, check health and reconcile scale-out
-        env:
-          STORAGE: ${{ vars.RELEASE_ACCOUNT }}
-          PUBLIC_URL: ${{ vars.GOV_URL }}
-          PREFIX: ${{ vars.LAB_PREFIX }}
-          DIGEST: ${{ needs.publish.outputs.digest }}
-          REGION: secondary
-        run: python3 release/promote.py "$REGION" "$DIGEST"
   primary:
-    needs: [publish, secondary]
-    if: always() && !cancelled() && needs.publish.result == 'success' && needs.secondary.result == 'success'
+    needs: [publish]
+    if: always() && !cancelled() && needs.publish.result == 'success'
     environment: govpermit-primary
     runs-on: ubuntu-24.04
     timeout-minutes: 90

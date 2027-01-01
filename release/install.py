@@ -67,6 +67,13 @@ def health(digest):
 
 def activate():
     account, vault, region = Path("/etc/govpermit-target").read_text().split()
+    request = Request(
+        "http://169.254.169.254/metadata/instance/compute/location?api-version=2021-02-01&format=text",
+        headers={"Metadata": "true"},
+    )
+    with urlopen(request, timeout=5) as reply:
+        if region != "primary" or reply.read().strip().lower() != b"eastus2":
+            raise RuntimeError("Restored hosts must use their backed-up release")
     base = f"https://{account}.blob.core.windows.net/releases/"
     try:
         digest = (
