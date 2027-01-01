@@ -4,9 +4,8 @@ locals {
     ingress            = cidrsubnet(var.cidr, 8, 1)
     web                = cidrsubnet(var.cidr, 8, 10)
     app                = cidrsubnet(var.cidr, 8, 20)
-    database           = cidrsubnet(var.cidr, 8, 30)
   }
-  tiers = toset(["web", "app", "database"])
+  tiers = toset(["web", "app"])
 }
 resource "azurerm_virtual_network" "this" {
   name                = "vnet-${var.name}"
@@ -36,8 +35,8 @@ resource "azurerm_network_security_group" "tier" {
     access                     = "Allow"
     protocol                   = "Tcp"
     source_port_range          = "*"
-    destination_port_range     = each.key == "web" ? "80" : each.key == "app" ? "8080" : "1433"
-    source_address_prefixes    = each.key == "database" && var.remote_cidr != null ? [local.subnets["app"], cidrsubnet(var.remote_cidr, 8, 20)] : [local.subnets[each.key == "web" ? "ingress" : each.key == "app" ? "web" : "app"]]
+    destination_port_range     = each.key == "web" ? "80" : "8080"
+    source_address_prefixes    = [local.subnets[each.key == "web" ? "ingress" : "web"]]
     destination_address_prefix = "*"
   }
   security_rule {
@@ -47,7 +46,7 @@ resource "azurerm_network_security_group" "tier" {
     access                     = "Allow"
     protocol                   = "Tcp"
     source_port_range          = "*"
-    destination_port_range     = each.key == "web" ? "80" : each.key == "app" ? "8080" : "1433"
+    destination_port_range     = each.key == "web" ? "80" : "8080"
     source_address_prefix      = "AzureLoadBalancer"
     destination_address_prefix = "*"
   }

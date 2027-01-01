@@ -9,12 +9,16 @@ case "$OPERATION" in
     [[ ${CONFIRMATION:-} == "$OPERATION-$ROLLOUT" ]] || { echo 'Confirmation mismatch'; exit 1; } ;;
   *) exit 1 ;;
 esac
-for name in ARM_CLIENT_ID ARM_TENANT_ID ARM_SUBSCRIPTION_ID STATE_ACCOUNT TF_VAR_unique_suffix TF_VAR_ssh_public_key TF_VAR_sql_admin_login TF_VAR_sql_admin_object_id; do
+for name in ARM_CLIENT_ID ARM_TENANT_ID ARM_SUBSCRIPTION_ID STATE_ACCOUNT TF_VAR_unique_suffix TF_VAR_ssh_public_key; do
   [[ -n ${!name:-} ]] || { echo "Missing setting $name"; exit 1; }
 done
 [[ "$STATE_ACCOUNT" =~ ^[a-z0-9]{3,24}$ ]] || exit 1
 [[ "$TF_VAR_unique_suffix" =~ ^[a-z0-9]{3,12}$ ]] || exit 1
 [[ "$TF_VAR_ssh_public_key" == "ssh-rsa "* || "$TF_VAR_ssh_public_key" == "ssh-ed25519 "* ]] || exit 1
+if [[ $ROLLOUT != foundation && ( $OPERATION == PLAN || $OPERATION == APPLY ) && -z ${TF_VAR_pg_admin_password:-} ]]; then
+  echo "Set azure-lab secret PG_ADMIN_PASSWORD for PostgreSQL." >&2
+  exit 1
+fi
 [[ $1 == preflight ]] && exit 0
 [[ $1 == run ]]
 export TF_VAR_subscription_id="$ARM_SUBSCRIPTION_ID" TF_VAR_tenant_id="$ARM_TENANT_ID"
@@ -25,9 +29,7 @@ trap 'rm -rf "$tmp"; rm -f "$root/plan.json"' EXIT
 python3 - "$tmp/options.tfvars.json" <<'PY'
 import json, os, sys
 options = json.loads(os.getenv('LAB_OPTIONS') or '{}')
-allowed = {'pg_password_version','govpermit','prefix','vm_size','standby_vm_size','sql_sku','sql_zone_redundant','enable_bastion','enable_nat','dns_zone_name','dns_host_label','tags'}
-if isinstance(options,dict) and options.get('govpermit') and not os.getenv('TF_VAR_pg_admin_password'):
-    raise SystemExit('Set environment secret PG_ADMIN_PASSWORD.')
+allowed = {'pg_password_version','govpermit','prefix','vm_size','standby_vm_size','enable_bastion','enable_nat','dns_zone_name','dns_host_label','tags'}
 if not isinstance(options,dict) or set(options)-allowed:
     raise SystemExit('Unexpected LAB_OPTIONS. See README.')
 with open(sys.argv[1], 'w') as output:

@@ -25,3 +25,7 @@ done
 
 4. Answer migration prompts only for the verified empty destinations. Skip a root only if it never existed. Compare the remote resource lists against the original inventory and confirm lineage. Securely retire temporary copies after verification. The hosted runners never need access to this host.
 5. Set the original GitHub environment values, run PLAN at the last deployed stage and check for drift. Resolve unexpected creates, role changes, deletes or replacements before allowing APPLY. Keep the previous automation disabled and retire its long-lived credentials once migration is verified.
+
+## PostgreSQL-only configuration
+
+New deployments need no SQL Server administrator settings. For existing environments, retain your current state and run PLAN at the latest deployed stage. Check the PostgreSQL writer, replica, data and backups. This change does not copy legacy Azure SQL records. If any legacy database, endpoint, subnet or DNS resource is still in state, the deletion gate will block APPLY. Stop and arrange a separately approved migration or retention plan with the database owner. Preserve backups, validate any required data transfer and review dependencies before retiring resources. Never bypass the deletion gate.

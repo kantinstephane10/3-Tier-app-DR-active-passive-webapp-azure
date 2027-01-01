@@ -17,7 +17,7 @@ Infrastructure and application releases share a concurrency group. Finish one ru
 
 1. In GitHub select **Actions** and verify both CI workflows are enabled and successful on the intended main commit. Protect main and require pull request review for application, deployment and Terraform changes.
 2. If Jenkins created resources, follow [state migration](MIGRATION.md) first. Preserve existing configuration and skip creation of conflicting resources. Never allow both systems to manage the same state.
-3. Confirm East US 2 and Central US quotas, the PG_Standard_D2s_v3 SKU, Azure SQL Business Critical, App Gateway, Front Door Premium, private routing, outbound access and budget. This option retains Azure SQL for the original lab and also provisions PostgreSQL 16 for GovPermit. Only PostgreSQL holds GovPermit data.
+3. Confirm East US 2 and Central US quotas, the GP_Standard_D2s_v3 SKU, App Gateway, Front Door Premium, private routing, outbound access and budget. PostgreSQL 16 is the sole database. The writer has 32 GiB storage and 14 days of backup retention.
 4. Reserve the default prefix kt-lab or use the same alternate value in bootstrap, LAB_OPTIONS and LAB_PREFIX. The app requires two or more Ubuntu 24.04 x64 application VMs in East US 2 only. A pre-existing VMSS model update alone will not install new cloud-init files on existing hosts. Plan a controlled rolling reimage or rebuild with backups, one instance at a time. Verify the installer and unit before promotion. Never bypass the deletion gate.
 
 ## Stage 1 · GitHub environments and Azure identities
@@ -61,8 +61,8 @@ For **each row in order**, open **Actions → Azure DR rollout → Run workflow 
 | Stage | Rollout | Confirmation | Verify in Azure |
 | --- | --- | --- | --- |
 | 3 | foundation | APPLY-foundation | Primary network, NSGs, NAT and optional Bastion. Confirm egress for package installation. |
-| 4 | primary | APPLY-primary | Primary web and app VMSS, gateways, backup, SQL and private PostgreSQL writer. Check the demo response and private DNS. |
-| 5 | dr | APPLY-dr | Central US networking, peering, empty gateway and LB pools, SQL failover group and PostgreSQL replica. Verify zero secondary VMs and scale sets. |
+| 4 | primary | APPLY-primary | Primary web and app VMSS, gateways, backup and private PostgreSQL writer. Check the demo response and private DNS. |
+| 5 | dr | APPLY-dr | Central US networking, peering, empty gateway and LB pools, and private PostgreSQL read replica. Verify zero secondary VMs and scale sets. |
 | 6 | edge | APPLY-edge | Primary enabled, secondary disabled, Front Door priorities, WAF, nginx origin guard, HTTPS and routing smoke tests. Record the exact Front Door URL and writer FQDN. |
 
 The installer waits for the first release by leaving the original demonstration running. Keep edge selected on future complete infrastructure runs. Use BACKUP_RECONCILE with BACKUP_RECONCILE-edge after scale-out. Verify actual recovery points. SMOKE_TEST checks HTTP routing; it cannot establish successful user authentication.

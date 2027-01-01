@@ -23,7 +23,6 @@ module "network" {
   location            = each.value
   cidr                = each.key == "primary" ? "10.10.0.0/16" : "10.20.0.0/16"
   enable_nat          = var.enable_nat
-  remote_cidr         = local.rank >= 2 ? (each.key == "primary" ? "10.20.0.0/16" : "10.10.0.0/16") : null
   tags                = var.tags
 }
 module "bastion" {
@@ -34,36 +33,6 @@ module "bastion" {
   location            = each.value
   subnet_id           = module.network[each.key].subnet_ids["AzureBastionSubnet"]
   tags                = var.tags
-}
-module "sql" {
-  source             = "../../modules/sql"
-  count              = local.rank >= 1 ? 1 : 0
-  name               = "${var.prefix}-${var.unique_suffix}"
-  primary_rg         = data.azurerm_resource_group.regional["primary"].name
-  secondary_rg       = "rg-${var.prefix}-secondary"
-  primary_location   = "eastus2"
-  secondary_location = "centralus"
-  enable_secondary   = local.rank >= 2
-  admin_login        = var.sql_admin_login
-  admin_object_id    = var.sql_admin_object_id
-  tenant_id          = var.tenant_id
-  sku                = var.sql_sku
-  zone_redundant     = var.sql_zone_redundant
-  tags               = var.tags
-}
-module "private_sql" {
-  source              = "../../modules/private-sql"
-  count               = local.rank >= 1 ? 1 : 0
-  name                = var.prefix
-  resource_group_name = data.azurerm_resource_group.global.name
-  regions = { for k, v in local.workloads : k => {
-    location            = v
-    resource_group_name = data.azurerm_resource_group.regional[k].name
-    subnet_id           = module.network[k].subnet_ids["database"]
-    vnet_id             = module.network[k].vnet_id
-    server_id           = module.sql[0].server_ids[k]
-  } }
-  tags = var.tags
 }
 module "regional" {
   source              = "../../modules/regional"
@@ -77,7 +46,7 @@ module "regional" {
   deploy_compute      = each.key == "primary"
   instances           = 2
   govpermit           = each.key == "primary" ? var.govpermit : null
-  database_endpoint   = module.sql[0].connection_endpoint
+  database_endpoint   = azurerm_postgresql_flexible_server.writer[0].fqdn
   front_door_id       = local.rank >= 3 ? module.edge[0].resource_guid : ""
   tags                = var.tags
   depends_on          = [module.network]
@@ -101,7 +70,6 @@ module "edge" {
 output "networks" { value = { for k, v in module.network : k => { vnet_id = v.vnet_id, subnet_ids = v.subnet_ids } } }
 output "origins" { value = { for k, v in module.regional : k => v.origin_hostname if k == "primary" } }
 output "front_door_url" { value = local.rank >= 3 ? module.edge[0].url : null }
-output "sql_endpoint" { value = local.rank >= 1 ? module.sql[0].connection_endpoint : null }
 output "backup_targets" {
   value = { for k, v in module.backup : k => { resource_group = data.azurerm_resource_group.regional[k].name, vault = v.vault_name, policy = v.policy_name } }
 }

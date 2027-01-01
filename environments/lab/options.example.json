@@ -2,8 +2,6 @@
   "prefix": "kt-lab",
   "vm_size": "Standard_D2s_v5",
   "standby_vm_size": "Standard_B2s",
-  "sql_sku": "BC_Gen5_2",
-  "sql_zone_redundant": true,
   "enable_nat": true,
   "enable_bastion": true,
   "dns_zone_name": "",

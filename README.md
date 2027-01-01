@@ -6,7 +6,7 @@ East US 2 runs the only web and application scale sets. Central US keeps network
 
 ![Regional architecture](docs/architecture.gif)
 
-**GitHub Actions is the only CI/CD engine.** Pushes and pull requests validate code. Only a manual rollout from main can make Azure changes. This is a billable lab. Review [application scope](docs/APP-SCOPE.md) and [limitations](docs/SECURITY-AND-LIMITATIONS.md). The initial demo reports the SQL endpoint. GovPermit uses a separate PostgreSQL writer and replica when enabled.
+**GitHub Actions is the only CI/CD engine.** Pushes and pull requests validate code. Only a manual rollout from main can make Azure changes. This is a billable lab. Review [application scope](docs/APP-SCOPE.md) and [limitations](docs/SECURITY-AND-LIMITATIONS.md). PostgreSQL 16 is the only Azure database. The original diagram’s database icons now represent a private PostgreSQL writer and an asynchronous read replica. Promotion is manual.
 
 ## GovPermit · application and infrastructure delivery
 
@@ -51,7 +51,7 @@ bash scripts/setup-state.sh
 bash scripts/bootstrap.sh
 ```
 
-The state helper enables blob versioning and 30-day soft deletion, creates two private containers and grants the runner blob data access only on tfstate. The operator owns bootstrap. Wait for role propagation if initialization returns 403. Bootstrap creates three resource groups and grants the workload principal Contributor on those groups. Check name availability, quota, VM sizes, regional SQL SKU and zone support before rollout. GitHub-hosted runners must be able to reach the state endpoint. Use a dedicated private runner and change the rollout runner if storage is private-only.
+The state helper enables blob versioning and 30-day soft deletion, creates two private containers and grants the runner blob data access only on tfstate. The operator owns bootstrap. Wait for role propagation if initialization returns 403. Bootstrap creates three resource groups and grants the workload principal Contributor on those groups. Check name availability, quota, VM sizes, regional PostgreSQL SKU availability before rollout. GitHub-hosted runners must be able to reach the state endpoint. Use a dedicated private runner and change the rollout runner if storage is private-only.
 
 ### 3. Add GitHub environment variables
 
@@ -65,9 +65,9 @@ Under **Settings → Environments → azure-lab → Environment variables**, ent
 | STATE_ACCOUNT | Storage account name from setup |
 | UNIQUE_SUFFIX | Stable 3–12 lowercase letters or digits for globally unique resources |
 | SSH_PUBLIC_KEY | One complete OpenSSH public key, preferably RSA 3072 |
-| SQL_ADMIN_LOGIN | Display name of the SQL administrator Entra group |
-| SQL_ADMIN_OBJECT_ID | Object ID of that group |
 | LAB_OPTIONS | Optional JSON object. See [example](environments/lab/options.example.json). Defaults come from variables.tf. |
+
+Set **PG_ADMIN_PASSWORD** under **azure-lab → Environment secrets** before planning primary, dr or edge. Remove obsolete sql_sku and sql_zone_redundant keys from LAB_OPTIONS. Existing deployments must review [migration](docs/MIGRATION.md) before applying.
 
 Use the default prefix kt-lab unless you also set TF_VAR_prefix for the operator bootstrap to the same prefix. The example is optional. These values are configuration, never put passwords or private keys in them.
 
@@ -78,7 +78,7 @@ Go to **Actions → Azure DR rollout → Run workflow**. Select **main**, select
 | Order | Rollout | Confirmation | Expected change |
 | --- | --- | --- | --- |
 | 1 | foundation | APPLY-foundation | Primary networking and optional Bastion |
-| 2 | primary | APPLY-primary | Primary compute, SQL, gateway and backup |
+| 2 | primary | APPLY-primary | Primary compute, PostgreSQL, gateway and backup |
 | 3 | dr | APPLY-dr | Recovery network, empty ingress and internal LB, database replication only |
 | 4 | edge | APPLY-edge | Front Door, origin restrictions and optional DNS |
 

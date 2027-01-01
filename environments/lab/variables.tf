@@ -22,29 +22,15 @@ variable "stage" {
 variable "ssh_public_key" {
   type = string
 }
-variable "sql_admin_login" {
-  type = string
-}
-variable "sql_admin_object_id" {
-  type = string
-}
 variable "vm_size" {
   type    = string
   default = "Standard_D2s_v5"
-}
-variable "sql_sku" {
-  type    = string
-  default = "BC_Gen5_2"
 }
 variable "enable_bastion" {
   type    = bool
   default = true
 }
 variable "enable_nat" {
-  type    = bool
-  default = true
-}
-variable "sql_zone_redundant" {
   type    = bool
   default = true
 }

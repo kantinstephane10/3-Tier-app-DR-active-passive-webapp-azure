@@ -16,8 +16,3 @@ variable "cidr" {
 variable "enable_nat" {
   type = bool
 }
-
-variable "remote_cidr" {
-  type    = string
-  default = null
-}

@@ -50,8 +50,6 @@ jobs:
       STATE_ACCOUNT: ${{ vars.STATE_ACCOUNT }}
       TF_VAR_unique_suffix: ${{ vars.UNIQUE_SUFFIX }}
       TF_VAR_ssh_public_key: ${{ vars.SSH_PUBLIC_KEY }}
-      TF_VAR_sql_admin_login: ${{ vars.SQL_ADMIN_LOGIN }}
-      TF_VAR_sql_admin_object_id: ${{ vars.SQL_ADMIN_OBJECT_ID }}
       LAB_OPTIONS: ${{ vars.LAB_OPTIONS }}
       TF_VAR_pg_admin_password: ${{ secrets.PG_ADMIN_PASSWORD }}
     steps:

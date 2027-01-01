@@ -1,4 +1,3 @@
-# Azure SQL remains available for the original lab. GovPermit uses PostgreSQL.
 variable "pg_admin_password" {
   type      = string
   sensitive = true
@@ -10,7 +9,7 @@ variable "pg_password_version" {
   default = 1
 }
 locals {
-  permit_regions = var.govpermit == null ? {} : local.workloads
+  permit_regions = local.workloads
 }
 
 resource "azurerm_subnet" "pg" {
