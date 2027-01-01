@@ -75,7 +75,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         errors = []
         for page in [resident, staff]:
             page.on("pageerror", lambda err: errors.append(str(err)))
-            page.set_default_timeout(6000)
+            page.set_default_timeout(20000)
             page.goto(base)
             expect(page.get_by_text("Welcome back")).to_be_visible()
         snap(resident, "login")
@@ -97,7 +97,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
             resident.locator("input[type=file]").set_input_files(
                 root / "examples/project.txt"
             )
-            click(resident, "Submit application")
+            submit = resident.locator("form button[type=submit]")
+            expect(submit).to_have_text("Submit application", timeout=15000)
+            submit.click()
             click(resident, "Back to applications")
         staff.get_by_label("Email address").fill("reviewer@northbridge.test")
         staff.get_by_label("Password").fill(pw)

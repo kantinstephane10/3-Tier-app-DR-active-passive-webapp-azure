@@ -208,7 +208,7 @@ function App() {
     </p>
   );
   const button = (text: string) => (
-    <button disabled={busy} className="primary">
+    <button type="submit" disabled={busy} className="primary">
       {busy ? "Please wait…" : text}
       <ArrowRight size={18} />
     </button>
