@@ -1,0 +1,116 @@
+name: GovPermit release
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type RELEASE to promote or ROLLBACK to restore a previous package
+        required: true
+        type: string
+      previous_digest:
+        description: Only for ROLLBACK, enter the previous 64-character SHA-256
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: azure-dr-lab
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/validate.yml
+  build:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'RELEASE' && inputs.previous_digest == ''
+    uses: ./.github/workflows/app-ci.yml
+  publish:
+    needs: [verify, build]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' && needs.verify.result == 'success' &&
+      (needs.build.result == 'success' || (inputs.confirmation == 'ROLLBACK' && inputs.previous_digest != ''))
+    environment: govpermit-publish
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    outputs:
+      digest: ${{ steps.publish.outputs.digest }}
+    env:
+      STORAGE: ${{ vars.RELEASE_ACCOUNT }}
+      DIGEST: ${{ needs.build.outputs.digest || inputs.previous_digest }}
+      MODE: ${{ inputs.confirmation }}
+    steps:
+      - if: inputs.confirmation == 'RELEASE'
+        uses: actions/download-artifact@v4
+        with:
+          name: govpermit-${{ github.sha }}-${{ github.run_attempt }}
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - id: publish
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          args=(--auth-mode login --account-name "$STORAGE" -c releases -n "$DIGEST.tgz")
+          if [[ "$MODE" == RELEASE ]]; then
+            echo "$DIGEST  govpermit.tar.gz" | sha256sum -c -
+            az storage blob upload "${args[@]}" -f govpermit.tar.gz --overwrite false -o none
+          else
+            [[ "$MODE" == ROLLBACK ]]
+            az storage blob download "${args[@]}" -f govpermit.tar.gz -o none
+            echo "$DIGEST  govpermit.tar.gz" | sha256sum -c -
+          fi
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "Release SHA-256 $DIGEST" >> "$GITHUB_STEP_SUMMARY"
+  secondary:
+    needs: publish
+    if: always() && !cancelled() && needs.publish.result == 'success'
+    environment: govpermit-secondary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Roll instances, check health and reconcile scale-out
+        env:
+          STORAGE: ${{ vars.RELEASE_ACCOUNT }}
+          PUBLIC_URL: ${{ vars.GOV_URL }}
+          PREFIX: ${{ vars.LAB_PREFIX }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          REGION: secondary
+        run: python3 release/promote.py "$REGION" "$DIGEST"
+  primary:
+    needs: [publish, secondary]
+    if: always() && !cancelled() && needs.publish.result == 'success' && needs.secondary.result == 'success'
+    environment: govpermit-primary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Roll instances, check health and reconcile scale-out
+        env:
+          STORAGE: ${{ vars.RELEASE_ACCOUNT }}
+          PUBLIC_URL: ${{ vars.GOV_URL }}
+          PREFIX: ${{ vars.LAB_PREFIX }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          REGION: primary
+        run: python3 release/promote.py "$REGION" "$DIGEST"

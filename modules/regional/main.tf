@@ -108,8 +108,19 @@ resource "azurerm_orchestrated_virtual_machine_scale_set" "tier" {
   platform_fault_domain_count = 1
   zones                       = ["1", "2"]
   zone_balance                = false
+  dynamic "identity" {
+    for_each = each.key == "app" && var.govpermit != null ? [var.govpermit] : []
+    content {
+      type         = "UserAssigned"
+      identity_ids = [identity.value.identity_id]
+    }
+  }
   os_profile {
     custom_data = base64encode(templatefile("${path.module}/cloud-init-${each.key}.yaml.tftpl", {
+      govpermit         = var.govpermit
+      installer         = filebase64("${path.module}/../../release/install.py")
+      unit              = filebase64("${path.module}/../../release/govpermit.service")
+      channel           = endswith(var.name, "-primary") ? "primary" : "secondary"
       app_ip            = azurerm_lb.app.private_ip_address
       region            = var.location
       database_endpoint = var.database_endpoint

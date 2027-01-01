@@ -5,6 +5,7 @@ write_files:
   - path: /etc/nginx/sites-available/default
     content: |
       server {
+        client_max_body_size 3m;
         listen 80 default_server;
         location = /health { proxy_pass http://${app_ip}:8080/health; }
         location / { include /etc/nginx/snippets/frontdoor-guard.conf; proxy_pass http://${app_ip}:8080; proxy_set_header Host $host; }

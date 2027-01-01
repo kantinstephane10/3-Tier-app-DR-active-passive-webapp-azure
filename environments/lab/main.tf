@@ -75,6 +75,7 @@ module "regional" {
   ssh_public_key      = var.ssh_public_key
   vm_size             = each.key == "primary" ? var.vm_size : var.standby_vm_size
   instances           = 2
+  govpermit           = var.govpermit
   database_endpoint   = module.sql[0].connection_endpoint
   front_door_id       = local.rank >= 3 ? module.edge[0].resource_guid : ""
   tags                = var.tags

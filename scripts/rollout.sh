@@ -25,7 +25,7 @@ trap 'rm -rf "$tmp"; rm -f "$root/plan.json"' EXIT
 python3 - "$tmp/options.tfvars.json" <<'PY'
 import json, os, sys
 options = json.loads(os.getenv('LAB_OPTIONS') or '{}')
-allowed = {'prefix','vm_size','standby_vm_size','sql_sku','sql_zone_redundant','enable_bastion','enable_nat','dns_zone_name','dns_host_label','tags'}
+allowed = {'govpermit','prefix','vm_size','standby_vm_size','sql_sku','sql_zone_redundant','enable_bastion','enable_nat','dns_zone_name','dns_host_label','tags'}
 if not isinstance(options,dict) or set(options)-allowed:
     raise SystemExit('Unexpected LAB_OPTIONS. See README.')
 with open(sys.argv[1], 'w') as output:
