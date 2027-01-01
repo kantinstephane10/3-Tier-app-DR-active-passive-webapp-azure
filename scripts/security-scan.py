@@ -13,7 +13,7 @@ REPORTS = ROOT / 'reports/security'
 
 def run_json(command, path, allowed=(0,)):
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
-    # Scanner diagnostics can contain source/values. Keep them private, not in Jenkins logs.
+    # Scanner diagnostics can contain source/values. Keep them private, not in GitHub Actions logs.
     if result.returncode not in allowed:
         raise RuntimeError(f'{command[0]} scan failed (exit {result.returncode}); no risk waiver is permitted for incomplete scans')
     return json.loads(path.read_text())

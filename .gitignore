@@ -15,3 +15,9 @@
 
 reports/
 .security-private-*/
+
+__pycache__/
+*.pyc
+*.tfvars.json
+*.tfvars
+*.tfbackend

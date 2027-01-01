@@ -1,0 +1,49 @@
+name: Validate Azure DR
+on:
+  pull_request:
+  push:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - name: Format, tests and script syntax
+        run: |
+          terraform fmt -check -recursive
+          for script in scripts/*.sh; do bash -n "$script"; done
+          python3 -m unittest discover -s tests -v
+      - name: Validate both Terraform roots without Azure access
+        run: |
+          for root in bootstrap environments/lab; do
+            terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$root" validate
+          done
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/install-security-tools-ubuntu.sh
+      - run: python3 scripts/security-scan.py source
+      - run: python3 scripts/security-report.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-report-${{ github.run_attempt }}
+          path: reports/security/
+          retention-days: 7
+          if-no-files-found: error
+      - run: python3 scripts/gate.py source

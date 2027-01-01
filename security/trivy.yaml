@@ -1,4 +1,4 @@
-# All severities are reported. Jenkins decides whether approval is necessary.
+# Critical findings block the workflow.
 severity: [UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL]
 misconfiguration:
   scanners: [terraform, terraformplan-json, terraformplan-snapshot]

@@ -1,8 +1,7 @@
 terraform {
   required_version = ">= 1.12.2, < 2.0.0"
-  backend "local" {
-    path          = "/var/lib/jenkins/terraform-state/kt-lab/bootstrap.tfstate"
-    workspace_dir = "/var/lib/jenkins/terraform-state/kt-lab/bootstrap-workspaces"
+  backend "azurerm" {
+    use_azuread_auth = true
   }
   required_providers {
     azurerm = {

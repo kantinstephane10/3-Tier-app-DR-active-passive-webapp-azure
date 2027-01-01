@@ -8,7 +8,7 @@ resource "azurerm_resource_group" "workload" {
   location = each.value
   tags     = local.tags
 }
-resource "azurerm_role_assignment" "jenkins_workload" {
+resource "azurerm_role_assignment" "workload" {
   for_each             = azurerm_resource_group.workload
   scope                = each.value.id
   role_definition_name = "Contributor"
@@ -16,4 +16,9 @@ resource "azurerm_role_assignment" "jenkins_workload" {
 }
 output "resource_groups" {
   value = { for k, v in azurerm_resource_group.workload : k => v.name }
+}
+
+moved {
+  from = azurerm_role_assignment.jenkins_workload
+  to   = azurerm_role_assignment.workload
 }

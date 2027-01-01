@@ -9,7 +9,7 @@ Run after the `edge` deployment succeeds. This is a manual drill, not an automat
 5. In Front Door > Origin groups > regional, disable the primary origin. This simulates a routing outage without deleting resources. Front Door health probes and propagation are not instantaneous.
 6. Repeatedly request the Front Door HTTPS URL. Confirm the JSON changes from `eastus2` to `centralus`. Record time to stable service. The database-connected field remains false until you replace the demo application.
 7. Restore the primary origin after confirming its health. Priority 1 normally receives traffic again. Perform a planned SQL failback when appropriate and verify the listener.
-8. Run Jenkins PLAN with ROLLOUT=edge to reconcile any portal drift intentionally. Keep the tested application release deployed in both regions.
+8. Run GitHub Actions PLAN with ROLLOUT=edge to reconcile any portal drift intentionally. Keep the tested application release deployed in both regions.
 
 A forced SQL failover can lose writes that were not replicated. Record RPO from actual database test records rather than assuming asynchronous replication has zero data loss. The SQL failover policy is deliberately Manual so application/data promotion can be coordinated.
 

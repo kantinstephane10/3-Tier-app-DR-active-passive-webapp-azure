@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render reports/security/*.json as a console table and reports/security/index.html for Jenkins."""
+"""Render reports/security/*.json as a console table and reports/security/index.html for GitHub Actions."""
 import html
 import json
 from pathlib import Path
@@ -8,7 +8,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / 'reports/security'
 ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
-# Jenkins serves published HTML with a CSP that blocks CSS, so colour comes from HTML attributes.
+# GitHub Actions serves published HTML with a CSP that blocks CSS, so colour comes from HTML attributes.
 COLOURS = {'CRITICAL': '#f4b6b6', 'HIGH': '#f9d3a8', 'MEDIUM': '#fbeaa5', 'LOW': '#d7e9f7'}
 COLUMNS = [('Severity', 'severity'), ('Phase', 'phase'), ('Tool', 'tool'), ('Check', 'check_id'),
            ('Title', 'title'), ('File', 'file'), ('Line', 'line'), ('Resource', 'resource')]

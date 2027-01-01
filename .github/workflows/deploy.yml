@@ -1,0 +1,78 @@
+name: Azure DR rollout
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        description: Select an operation
+        options: [PLAN, APPLY, BACKUP_RECONCILE, SMOKE_TEST]
+        default: PLAN
+        required: true
+      rollout:
+        type: choice
+        description: Select the cumulative stage
+        options: [foundation, primary, dr, edge]
+        default: foundation
+        required: true
+      confirmation:
+        description: For changes type APPLY-stage or BACKUP_RECONCILE-stage
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: azure-dr-lab
+  cancel-in-progress: false
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/validate.yml
+  rollout:
+    needs: checks
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: azure-lab
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      OPERATION: ${{ inputs.operation }}
+      ROLLOUT: ${{ inputs.rollout }}
+      CONFIRMATION: ${{ inputs.confirmation }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_USE_OIDC: 'true'
+      ARM_USE_AZUREAD: 'true'
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+      STATE_ACCOUNT: ${{ vars.STATE_ACCOUNT }}
+      TF_VAR_unique_suffix: ${{ vars.UNIQUE_SUFFIX }}
+      TF_VAR_ssh_public_key: ${{ vars.SSH_PUBLIC_KEY }}
+      TF_VAR_sql_admin_login: ${{ vars.SQL_ADMIN_LOGIN }}
+      TF_VAR_sql_admin_object_id: ${{ vars.SQL_ADMIN_OBJECT_ID }}
+      LAB_OPTIONS: ${{ vars.LAB_OPTIONS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: bash scripts/rollout.sh preflight
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - run: bash scripts/install-security-tools-ubuntu.sh
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: bash scripts/rollout.sh run
+      - if: always() && hashFiles('reports/security/summary.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: plan-report-${{ github.run_attempt }}
+          path: reports/security/
+          retention-days: 7
