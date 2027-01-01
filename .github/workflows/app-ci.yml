@@ -1,0 +1,92 @@
+name: GovPermit CI
+on:
+  push:
+  pull_request:
+  workflow_call:
+    outputs:
+      digest:
+        description: Verified release checksum
+        value: ${{ jobs.package.outputs.digest }}
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: govpermit
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: disposable-test-only
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned dependencies
+        run: |
+          npm ci
+          python -m venv .venv
+          .venv/bin/pip install --only-binary=:all: -r requirements.lock
+          .venv/bin/pip check
+      - name: Compile TypeScript and build portal
+        run: npm run build
+      - name: API and authorization tests
+        run: .venv/bin/python -m unittest discover -s tests -v
+      - name: PostgreSQL integration tests
+        env:
+          GOV_TEST_DSN: postgresql://postgres:disposable-test-only@127.0.0.1:5432/postgres
+        run: .venv/bin/python -m unittest discover -s tests -v
+      - name: Browser acceptance and restart
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          export GOV_CHROMIUM="$(python -c 'from playwright.sync_api import sync_playwright; print(sync_playwright().start().chromium.executable_path)')"
+          python tests/browser.py
+  package:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build self-contained Linux release and SBOM
+        id: build
+        working-directory: govpermit
+        run: |
+          npm ci
+          npm run build
+          npm sbom --sbom-format=cyclonedx > frontend.cdx.json
+          python -m pip download --only-binary=:all: -r requirements.lock -d wheels
+          python -m venv .venv
+          .venv/bin/pip install --no-index --find-links wheels -r requirements.lock
+          .venv/bin/pip check
+          .venv/bin/python -m unittest discover -s tests
+          printf '%s\n' "$GITHUB_SHA" > REVISION
+          tar czf ../govpermit.tar.gz backend/*.py dist requirements.lock wheels REVISION frontend.cdx.json
+          echo "digest=$(sha256sum ../govpermit.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: govpermit-${{ github.sha }}-${{ github.run_attempt }}
+          path: govpermit.tar.gz
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,23 @@
+version: 0.0
+os: linux
+files:
+  - source: /backend
+    destination: /opt/govpermit/stage/backend
+  - source: /dist
+    destination: /opt/govpermit/stage/dist
+  - source: /wheels
+    destination: /opt/govpermit/stage/wheels
+  - source: /requirements.lock
+    destination: /opt/govpermit/stage
+  - source: /cicd/govpermit.service
+    destination: /opt/govpermit/stage
+file_exists_behavior: OVERWRITE
+hooks:
+  AfterInstall:
+    - location: cicd/install.sh
+      timeout: 360
+      runas: root
+  ValidateService:
+    - location: cicd/health.sh
+      timeout: 60
+      runas: root

@@ -1,0 +1,26 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+      python: 3.12
+    commands:
+      - python -m venv .venv
+      - .venv/bin/pip install --only-binary=:all: -r requirements.lock
+      - npm ci --no-audit --no-fund
+  build:
+    commands:
+      - npm run build
+      - .venv/bin/python -m pip check
+      - .venv/bin/python -m unittest discover -s tests -v
+      - bash -n cicd/install.sh
+      - bash -n cicd/health.sh
+      - .venv/bin/pip download --only-binary=:all: --dest wheels -r requirements.lock
+artifacts:
+  files:
+    - appspec.yml
+    - cicd/**/*
+    - backend/*.py
+    - requirements.lock
+    - dist/**/*
+    - wheels/*.whl

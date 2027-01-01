@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!web/
+!web/**
+!backend/
+!backend/*.py
+!tests/
+!tests/*.py
+!requirements.lock
+!package.json
+!package-lock.json
+!tsconfig.json

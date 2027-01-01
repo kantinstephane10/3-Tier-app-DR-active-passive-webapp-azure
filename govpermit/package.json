@@ -1,0 +1,21 @@
+{
+  "name": "govpermit",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && esbuild web/main.tsx --bundle --minify --target=es2020 --loader:.woff2=file --outdir=dist && node -e \"require('fs').copyFileSync('web/index.html','dist/index.html')\""
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
+    "lucide-react": "^1.98.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3"
+  }
+}
